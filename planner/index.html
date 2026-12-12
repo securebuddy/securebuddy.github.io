@@ -171,12 +171,17 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const now=new Date();
 const TODAY=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate());
-const CURS=[['INR','₹','India'],['AED','AED','UAE'],['SAR','SAR','Saudi Arabia'],['QAR','QAR','Qatar'],['KWD','KWD','Kuwait'],['OMR','OMR','Oman'],['BHD','BHD','Bahrain'],['USD','$','USA'],['CAD','C$','Canada'],['GBP','£','UK'],['EUR','€','Europe'],['AUD','A$','Australia'],['NZD','NZ$','New Zealand'],['SGD','S$','Singapore']];
-const RATE={INR:1,AED:23,SAR:22,QAR:23,KWD:275,OMR:220,BHD:225,USD:85,CAD:62,GBP:110,EUR:95,AUD:56,NZD:50,SGD:65};
-let CUR='INR';
-const curRow=()=>CURS.find(c=>c[0]===CUR)||CURS[0];
-const SYM=()=>curRow()[1];
-const pre=()=>{const s=SYM();return s.length>2?s+' ':s};
+const CMAP=Object.fromEntries("AF:AFN,AL:ALL,DZ:DZD,AD:EUR,AO:AOA,AG:XCD,AR:ARS,AM:AMD,AU:AUD,AT:EUR,AZ:AZN,BS:BSD,BH:BHD,BD:BDT,BB:BBD,BY:BYN,BE:EUR,BZ:BZD,BJ:XOF,BM:BMD,BT:BTN,BO:BOB,BA:BAM,BW:BWP,BR:BRL,BN:BND,BG:EUR,BF:XOF,BI:BIF,CV:CVE,KH:KHR,CM:XAF,CA:CAD,KY:KYD,CF:XAF,TD:XAF,CL:CLP,CN:CNY,CO:COP,KM:KMF,CG:XAF,CD:CDF,CR:CRC,CI:XOF,HR:EUR,CU:CUP,CY:EUR,CZ:CZK,DK:DKK,DJ:DJF,DM:XCD,DO:DOP,EC:USD,EG:EGP,SV:USD,GQ:XAF,ER:ERN,EE:EUR,SZ:SZL,ET:ETB,FJ:FJD,FI:EUR,FR:EUR,GA:XAF,GM:GMD,GE:GEL,DE:EUR,GH:GHS,GI:GIP,GR:EUR,GD:XCD,GT:GTQ,GN:GNF,GW:XOF,GY:GYD,HT:HTG,HN:HNL,HK:HKD,HU:HUF,IS:ISK,IN:INR,ID:IDR,IR:IRR,IQ:IQD,IE:EUR,IL:ILS,IT:EUR,JM:JMD,JP:JPY,JO:JOD,KZ:KZT,KE:KES,KI:AUD,XK:EUR,KW:KWD,KG:KGS,LA:LAK,LV:EUR,LB:LBP,LS:LSL,LR:LRD,LY:LYD,LI:CHF,LT:EUR,LU:EUR,MO:MOP,MG:MGA,MW:MWK,MY:MYR,MV:MVR,ML:XOF,MT:EUR,MH:USD,MR:MRU,MU:MUR,MX:MXN,FM:USD,MD:MDL,MC:EUR,MN:MNT,ME:EUR,MA:MAD,MZ:MZN,MM:MMK,NA:NAD,NR:AUD,NP:NPR,NL:EUR,NZ:NZD,NI:NIO,NE:XOF,NG:NGN,KP:KPW,MK:MKD,NO:NOK,OM:OMR,PK:PKR,PW:USD,PS:ILS,PA:USD,PG:PGK,PY:PYG,PE:PEN,PH:PHP,PL:PLN,PT:EUR,PR:USD,QA:QAR,RO:RON,RU:RUB,RW:RWF,KN:XCD,LC:XCD,VC:XCD,WS:WST,SM:EUR,ST:STN,SA:SAR,SN:XOF,RS:RSD,SC:SCR,SL:SLE,SG:SGD,SK:EUR,SI:EUR,SB:SBD,SO:SOS,ZA:ZAR,KR:KRW,SS:SSP,ES:EUR,LK:LKR,SD:SDG,SR:SRD,SE:SEK,CH:CHF,SY:SYP,TW:TWD,TJ:TJS,TZ:TZS,TH:THB,TL:USD,TG:XOF,TO:TOP,TT:TTD,TN:TND,TR:TRY,TM:TMT,TV:AUD,UG:UGX,UA:UAH,AE:AED,GB:GBP,US:USD,UY:UYU,UZ:UZS,VU:VUV,VA:EUR,VE:VES,VN:VND,YE:YER,ZM:ZMW,ZW:USD".split(',').map(x=>x.split(':')));
+const TOP=['IN','AE','SA','QA','KW','OM','BH','US','GB','CA','AU','NZ','SG','MY','IE','DE'];
+const RATE={INR:1,AED:23,SAR:22.7,QAR:23.4,KWD:277,OMR:221,BHD:226,USD:85,CAD:62,GBP:112,EUR:98,AUD:56,NZD:50,SGD:66,MYR:20,ZAR:4.8,CHF:105,JPY:0.56,CNY:11.8,HKD:11,NOK:8.2,SEK:9,DKK:13,PLN:23,CZK:4,HUF:0.25,THB:2.5,IDR:0.0052,PHP:1.5,VND:0.0033,KRW:0.06,LKR:0.29,NPR:0.625,BDT:0.7,PKR:0.3,MVR:5.5,KES:0.66,NGN:0.055,GHS:7,TZS:0.034,UGX:0.023,BRL:15.5,MXN:4.6,ILS:23,TRY:2.1,EGP:1.75,JOD:120,MUR:1.9,SCR:6,FJD:38,PGK:21,BND:66,XOF:0.15,XAF:0.15,RUB:1,TWD:2.7,NAD:4.8,BWP:6.3,ZMW:3.2,MWK:0.05,RWF:0.06,ETB:0.6,MAD:9.3,TND:28,IQD:0.065,LBP:0.001,ISK:0.65,RON:19.5,UAH:2,KZT:0.17,UZS:0.0068,GEL:31,AMD:0.22,AZN:50,MMK:0.04,KHR:0.021,LAK:0.004,MOP:10.6,BTN:1,CLP:0.09,COP:0.021,PEN:23,ARS:0.08,TTD:12.5,JMD:0.54,XCD:31.5,BSD:85,BBD:42,BMD:85,KYD:102,GYD:0.41};
+let CUR='INR',CTRY='IN';
+let REG=null;try{REG=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+const cn=c=>{if(!c)return 'Your country';try{return REG?REG.of(c):c}catch(e){return c}};
+const ALLC=Object.keys(CMAP).sort((a,b)=>cn(a).localeCompare(cn(b)));
+let _sym={};
+const SYM=()=>{if(CUR==='INR')return '₹';if(_sym[CUR])return _sym[CUR];let v=CUR;try{v=new Intl.NumberFormat('en',{style:'currency',currency:CUR,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value}catch(e){}return _sym[CUR]=v};
+const setCountry=c=>{if(!CMAP[c])return;CTRY=c;CUR=CMAP[c]};
+const pre=()=>{const s=SYM();return s.length>1&&/^[A-Z]{2,}$/.test(s)?s+' ':s};
 const fmt=n=>(n<0?'−':'')+pre()+Math.round(Math.abs(n)).toLocaleString(CUR==='INR'?'en-IN':'en-US');
 const kfmt=n=>{const s=n<0?'−':'',p=pre();n=Math.abs(n);if(CUR!=='INR')return s+p+(n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e3?(n/1e3).toFixed(n>=1e4?0:1)+'k':Math.round(n));return s+(n>=1e7?p+(n/1e7).toFixed(2)+' Cr':n>=1e5?p+(n/1e5).toFixed(1)+' L':n>=1e3?p+(n/1e3).toFixed(n>=1e4?0:1)+'k':p+Math.round(n))};
 const mLabel=(m,o)=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-IN',o||{month:'long',year:'numeric'})};
@@ -185,7 +190,7 @@ const lastN=(m,n)=>Array.from({length:n},(_,i)=>shiftM(m,i-n+1));
 const dLabel=(d,o)=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-IN',o||{day:'numeric',month:'short'})};
 const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
 const nm=()=>String((S&&S.profile&&S.profile.name)||'').trim().split(/\s+/)[0]||'';
-const wa=t=>{const n=nm();return 'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(n?t.replace('Hi Secure Buddy, ','Hi Secure Buddy, this is '+n+(CUR!=='INR'?' from '+curRow()[2]:'')+'. '):t)};
+const wa=t=>{const n=nm();return 'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(n?t.replace('Hi Secure Buddy, ','Hi Secure Buddy, this is '+n+(CTRY!=='IN'?' from '+cn(CTRY):'')+'. '):t)};
 const You=()=>nm()?esc(nm())+', you':'You';
 const FAM=['Single','Married','Married with children','Supporting parents'];
 const tint=c=>`color:${c};background:color-mix(in srgb,${c} 13%,transparent)`;
@@ -207,7 +212,7 @@ function migrate(s){
 let ok=true,S=null;
 try{S=migrate(JSON.parse(localStorage.getItem(K)||'null'))}catch(e){ok=false}
 if(!S)S=blank();
-CUR=S.cur||'INR';
+{const OLD={INR:'IN',AED:'AE',SAR:'SA',QAR:'QA',KWD:'KW',OMR:'OM',BHD:'BH',USD:'US',CAD:'CA',GBP:'GB',EUR:'DE',AUD:'AU',NZD:'NZ',SGD:'SG'};if(!S.country)S.country=OLD[S.cur||'INR']||'IN';setCountry(S.country);if(S.cur&&S.cur!==CUR&&S.cur==='EUR')CUR='EUR';S.cur=CUR}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));ok=true}catch(e){ok=false}};
 save();
 
@@ -405,7 +410,7 @@ function protect(){
 
 function settings(){
  const p=S.profile;
- return head('Settings')+`<div class="sec"><span>Your profile</span><button data-a="profile">Edit</button></div><section class="card" style="padding:6px 18px"><div class="row">${plainIco('user')}<span><span class="t">${esc(p.name||'Add your name')}</span><small>${[curRow()[2]+' · '+CUR,num(p.age)?num(p.age)+' years':'',p.fam||'',p.dep!==''&&p.dep!=null?num(p.dep)+' dependents':''].filter(Boolean).map(esc).join(' · ')||'Age and family help personalise your advice'}</small></span><span></span></div></section><div class="sec"><span>Your data</span></div><section class="card"><p class="mut" style="margin:0 0 14px;font-size:14px">Everything is saved in this browser on this phone only. Nobody else can see it. Clearing browser data or changing phones erases it, so copy a backup every month.</p><button class="pri" data-a="copy"><i class="fa-regular fa-copy"></i> Copy backup code</button><p id="cmsg" class="notice"></p><textarea id="bk" readonly hidden aria-label="Backup code"></textarea>
+ return head('Settings')+`<div class="sec"><span>Your profile</span><button data-a="profile">Edit</button></div><section class="card" style="padding:6px 18px"><div class="row">${plainIco('user')}<span><span class="t">${esc(p.name||'Add your name')}</span><small>${[cn(CTRY)+' · '+CUR,num(p.age)?num(p.age)+' years':'',p.fam||'',p.dep!==''&&p.dep!=null?num(p.dep)+' dependents':''].filter(Boolean).map(esc).join(' · ')||'Age and family help personalise your advice'}</small></span><span></span></div></section><div class="sec"><span>Your data</span></div><section class="card"><p class="mut" style="margin:0 0 14px;font-size:14px">Everything is saved in this browser on this phone only. Nobody else can see it. Clearing browser data or changing phones erases it, so copy a backup every month.</p><button class="pri" data-a="copy"><i class="fa-regular fa-copy"></i> Copy backup code</button><p id="cmsg" class="notice"></p><textarea id="bk" readonly hidden aria-label="Backup code"></textarea>
  <details class="more" style="margin-top:14px"><summary>Restore from backup</summary><textarea id="rs" placeholder="Paste your backup code" aria-label="Backup code to restore" style="margin-top:12px;min-height:90px"></textarea><button class="ghost" style="width:100%;margin-top:8px" data-a="restore">Restore</button><p id="rmsg" class="notice"></p></details></section>
  <div class="sec"><span>Monthly entries</span></div><section class="card" style="padding:6px 18px">${S.rec.length?S.rec.map(r=>{const c=catOf(r.cat);return `<div class="row">${ico(c)}<span><span class="t">${esc(r.note||cname(r.cat))}</span><small>Day ${r.day} · ${r.type==='in'?'+':''}${fmt(r.amt)}</small></span><button class="danger" style="min-height:36px;font-size:14px" data-a="recDel" data-id="${esc(r.id)}">Stop</button></div>`}).join(''):'<p class="mut" style="padding:12px 0;margin:0;font-size:14px">Tick "Repeat every month" when adding salary, rent, bills or EMIs.</p>'}</section>
  <div class="sec"><span>Start over</span></div><section class="card" style="display:grid;gap:4px"><button class="ghost" data-a="sample">Load sample data</button><button class="danger" style="text-align:center;padding-left:14px" data-a="wipe">Erase everything</button></section>
@@ -417,7 +422,7 @@ function onbHTML(){const p=S.profile,edit=!!p.name;OF=p.fam||'';
  return `<img class="logo" src="${esc(document.querySelector('.lg img').src)}" alt="Secure Buddy"><h1>${edit?'Your profile':"Let's make this yours"}</h1><p class="lede">${edit?'Update your details any time.':'A few details so your planner talks to you and gives advice that fits your life.'}</p>
  <section class="card" style="display:grid;gap:16px">
   <label>Your first name<input id="oName" maxlength="30" autocomplete="given-name" value="${esc(p.name||'')}" placeholder="e.g. John"></label>
-  <label>Where do you live?<select id="oCur">${CURS.map(([c,sy,co])=>`<option value="${c}" ${CUR===c?'selected':''}>${co} (${c})</option>`).join('')}</select></label>
+  <label>Country you live in<select id="oCur"><optgroup label="Popular">${TOP.map(c=>`<option value="${c}" ${CTRY===c?'selected':''}>${esc(cn(c))} (${CMAP[c]})</option>`).join('')}</optgroup><optgroup label="All countries">${ALLC.map(c=>`<option value="${c}">${esc(cn(c))} (${CMAP[c]})</option>`).join('')}</optgroup></select></label>
   <label>Your age<input id="oAge" type="number" inputmode="numeric" min="16" max="90" value="${esc(p.age||'')}" placeholder="e.g. 32"></label>
   <div><span style="display:block;font-size:13px;color:var(--mut);font-weight:500;margin-bottom:8px">Your family</span><div class="opts">${FAM.map(f=>`<button type="button" data-a="ofam" data-k="${esc(f)}" class="${p.fam===f?'on':''}">${f}</button>`).join('')}</div></div>
   <label>People who depend on you<input id="oDep" type="number" inputmode="numeric" min="0" max="15" value="${esc(p.dep??'')}" placeholder="e.g. 2"></label>
@@ -477,7 +482,7 @@ function sample(){
  s.goals=[{id:'g1',name:'Emergency fund',target:300000,saved:85000,date:(y+1)+'-12-31'},{id:'g2',name:"Child's education",target:1500000,saved:120000,date:(y+12)+'-06-01'},{id:'g3',name:'Family trip',target:60000,saved:22000,date:(y+1)+'-05-01'}];
  s.loans=[{id:'l1',name:'Car loan',emi:14500,out:520000,rate:9,paid:{[M]:true}}];
  s.assets=[{id:'a1',type:0,name:'Savings account',val:65000},{id:'a2',type:1,name:'Fixed deposit',val:100000},{id:'a3',type:2,name:'Mutual fund SIPs',val:240000},{id:'a4',type:4,name:'PF balance',val:310000},{id:'a5',type:5,name:'Gold jewellery',val:450000},{id:'a6',type:6,name:'KSFE chitty',val:80000}];
- const R=RATE[CUR]||1,sc=v=>R===1?v:Math.max(1,Math.round(v/R/(v/R>=100?10:1))*(v/R>=100?10:1));s.cur=CUR;
+ const R=RATE[CUR]||1,sc=v=>R===1?v:Math.max(1,Math.round(v/R/(v/R>=100?10:1))*(v/R>=100?10:1));s.cur=CUR;s.country=CTRY;
  s.tx.forEach(t=>t.amt=sc(t.amt));s.rec.forEach(r=>r.amt=sc(r.amt));s.cats.forEach(c=>c.budget=c.budget?sc(c.budget):0);s.goals.forEach(g=>{g.target=sc(g.target);g.saved=sc(g.saved)});s.loans.forEach(l=>{l.emi=sc(l.emi);l.out=sc(l.out)});s.assets.forEach(a=>a.val=sc(a.val));
  s.profile={name:'Arun',age:32,fam:'Married with children',dep:3,life:sc(2500000),health:sc(300000),done:true};s.onb=true;
  return s;
@@ -523,7 +528,7 @@ document.addEventListener('click',e=>{
  else if(a==='clearSample')S=blank();
  else if(a==='wipe'){if(!tap(b,a,'Tap again to erase everything'))return;S=blank()}
  else return;
- if(S.cur)CUR=S.cur;else S.cur=CUR;
+ if(S.country&&CMAP[S.country])setCountry(S.country);else{S.country=CTRY;S.cur=CUR}
  save();render();
  if(!S.profile.name&&!S.onb)openOnb();
 });
@@ -547,7 +552,7 @@ document.addEventListener('submit',e=>{
   if(SH.id){const t=S.tx.find(x=>x.id===SH.id);if(t)Object.assign(t,rec)}
   else{const tx={id:uid(),...rec,t:Date.now()};if(SH.rep){const r={id:'r'+uid(),type:rec.type,amt,cat:rec.cat,note:rec.note,mode:rec.mode,day:Number(date.slice(8))};S.rec.push(r);tx.recId=r.id}S.tx.push(tx)}
   if(SH.type==='out')S.lastCat=SH.cat;M=date.slice(0,7);closeSheet();save();render();return}
- if(f==='fOnb'){const n=$('oName').value.trim();if(!n){$('oErr').textContent='Please enter your first name.';$('oName').focus();return}const dv=$('oDep').value;const nc=$('oCur').value;if(CURS.some(c=>c[0]===nc)){S.cur=nc;CUR=nc}S.profile={...S.profile,name:n,age:num($('oAge').value)||'',fam:OF,dep:dv===''?'':num(dv),monthly:num($('oInc').value)||''};S.onb=true;closeOnb();save();render();return}
+ if(f==='fOnb'){const n=$('oName').value.trim();if(!n){$('oErr').textContent='Please enter your first name.';$('oName').focus();return}const dv=$('oDep').value;const nc=$('oCur').value;if(CMAP[nc]){setCountry(nc);S.country=CTRY;S.cur=CUR;_sym={}}S.profile={...S.profile,name:n,age:num($('oAge').value)||'',fam:OF,dep:dv===''?'':num(dv),monthly:num($('oInc').value)||''};S.onb=true;closeOnb();save();render();return}
  if(f==='fGoal'){S.goals.push({id:uid(),name:$('gName').value.trim(),target:num($('gT').value),saved:num($('gS').value),date:$('gD').value})}
  else if(f==='fLoan'){S.loans.push({id:uid(),name:$('lName').value.trim(),emi:num($('lE').value),out:num($('lO').value),rate:num($('lR').value),paid:{}})}
  else if(f==='fAsset'){const ty=Number($('aType').value);S.assets.push({id:uid(),type:ty,name:$('aName').value.trim()||AT[ty][0],val:num($('aVal').value)})}
