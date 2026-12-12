@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Secure Buddy Money Planner</title>
 <meta name="claude:search" content="A free personal money planner in a clean, app-like layout. You log income and expenses, edit any transaction, set budgets, record savings and investments for net worth, track goals and loan EMIs, and read monthly reports. It also gives a financial health score and a family protection check. White screens with one navy summary card, a bottom tab bar and a round add button. Also called an expense tracker, budget app or money manager.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,6 +158,14 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:24px 24px 0;max
 .say{margin:14px 0 0;font-size:14px;color:#dbe3f5;line-height:1.45}
 </style>
 <div class="onb" id="onb" hidden><form class="in" id="fOnb" novalidate></form></div>
+<style>
+.big2{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.res{background:var(--bg);border-radius:16px;padding:16px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:12px 0 8px}
+.tiny{font-size:12px;color:var(--mut);margin:0}
+.prev{width:100%;border-radius:16px;display:block;box-shadow:0 8px 24px #0002}
+</style>
+<div class="sheet" id="tool" hidden><div class="scrim" data-a="tclose"></div><div class="panel" id="toolp"></div></div>
 <div class="sheet" id="sheet" hidden><div class="scrim" data-a="close"></div><form class="panel" id="fTx" novalidate></form></div>
 <script>
 {
@@ -195,8 +210,8 @@ const You=()=>nm()?esc(nm())+', you':'You';
 const FAM=['Single','Married','Married with children','Supporting parents'];
 const tint=c=>`color:${c};background:color-mix(in srgb,${c} 13%,transparent)`;
 
-const blank=()=>({v:2,cats:[...OUT.map(([n,ic],i)=>({id:'c'+i,name:n,ic,kind:'out',budget:0})),...IN.map(([n,ic],i)=>({id:'i'+i,name:n,ic,kind:'in',budget:0}))],tx:[],rec:[],goals:[],loans:[],assets:[],profile:{}});
-function fill(s){const b=blank();if(!Array.isArray(s.cats))s.cats=[];for(const c of b.cats)if(!s.cats.some(x=>x.id===c.id))s.cats.push(c);for(const c of s.cats){c.kind=c.kind||'out';c.ic=c.ic||'tag';c.budget=num(c.budget)}s.tx=(s.tx||[]).filter(t=>t&&t.date).map(t=>({...t,amt:num(t.amt),type:t.type==='in'?'in':'out'}));s.rec=s.rec||[];s.goals=s.goals||[];s.loans=s.loans||[];s.assets=(s.assets||[]).map(a=>({...a,val:num(a.val)}));s.profile=s.profile||{};s.v=2;return s}
+const blank=()=>({v:2,cats:[...OUT.map(([n,ic],i)=>({id:'c'+i,name:n,ic,kind:'out',budget:0})),...IN.map(([n,ic],i)=>({id:'i'+i,name:n,ic,kind:'in',budget:0}))],tx:[],rec:[],goals:[],loans:[],assets:[],policies:[],profile:{}});
+function fill(s){const b=blank();if(!Array.isArray(s.cats))s.cats=[];for(const c of b.cats)if(!s.cats.some(x=>x.id===c.id))s.cats.push(c);for(const c of s.cats){c.kind=c.kind||'out';c.ic=c.ic||'tag';c.budget=num(c.budget)}s.tx=(s.tx||[]).filter(t=>t&&t.date).map(t=>({...t,amt:num(t.amt),type:t.type==='in'?'in':'out'}));s.rec=s.rec||[];s.goals=s.goals||[];s.loans=s.loans||[];s.assets=(s.assets||[]).map(a=>({...a,val:num(a.val)}));s.policies=(s.policies||[]).filter(p=>p&&p.due);s.profile=s.profile||{};s.v=2;return s}
 function migrate(s){
  if(!s||typeof s!=='object')return null;
  if(Array.isArray(s.tx)&&Array.isArray(s.cats))return fill(s);
@@ -232,6 +247,17 @@ const outCats=()=>S.cats.filter(c=>c.kind==='out');
 const liquid=()=>S.assets.filter(a=>(AT[a.type]||[])[2]).reduce((s,a)=>s+num(a.val),0);
 const owned=()=>S.assets.reduce((a,x)=>a+num(x.val),0);
 const owed=()=>S.loans.reduce((a,l)=>a+num(l.out),0);
+const PT=[['Life or term cover','heart-pulse','#d9534f'],['Health insurance','briefcase-medical','#2f9e78'],['Vehicle insurance','car','#3b74d9'],['Home insurance','house-chimney','#8a6a5c'],['Child plan','graduation-cap','#7356e0'],['Retirement or pension plan','umbrella-beach','#d9921a'],['Savings or investment plan','piggy-bank','#1597a8'],['Other','shield-halved','#7b8497']];
+const FREQ={Yearly:12,'Half-yearly':6,Quarterly:3,Monthly:1};
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addMon=(d,k)=>{const[y,m,dd]=d.split('-').map(Number);const x=new Date(y,m-1+k,1);x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return ymd(x)};
+const daysTo=d=>{const[y,m,dd]=d.split('-').map(Number);const[a,b,c]=TODAY.split('-').map(Number);return Math.round((new Date(y,m-1,dd)-new Date(a,b-1,c))/864e5)};
+const pico=t=>{const x=PT[t]||PT[7];return `<span class="ic" style="${tint(x[2])}"><i class="fa-solid fa-${x[1]}"></i></span>`};
+const lifeCover=()=>num(S.profile.life)||S.policies.filter(p=>p.type==0).reduce((a,p)=>a+num(p.cover),0);
+const healthCover=()=>num(S.profile.health)||S.policies.filter(p=>p.type==1).reduce((a,p)=>a+num(p.cover),0);
+const dueText=p=>{const d=daysTo(p.due);return d<0?`<span class="neg">Overdue by ${-d} day${d===-1?'':'s'}</span>`:d===0?'<span class="neg">Due today</span>':d<=30?`<span style="color:var(--amber)">Renews in ${d} day${d===1?'':'s'}</span>`:'Renews '+dLabel(p.due,{day:'numeric',month:'short',year:'numeric'})};
+const SITE='securebuddy.github.io/planner';
+let BIP=null;const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent),STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true,GH=location.hostname.endsWith('github.io');
 
 function health(){
  const ms=lastN(M,3).filter(m=>sum(m,'in')>0);const use=ms.length?ms:[M];
@@ -240,7 +266,7 @@ function health(){
  const sr=I?(I-E)/I:0,er=I?emi/I:0;
  const emer=num(p.emer)||liquid()||num((S.goals.find(g=>/emergenc/i.test(g.name))||{}).saved);
  const em=E?emer/E:0;
- const annual=num(p.income)||num(p.monthly)*12||I*12,need=annual*10+lo,cover=num(p.life);
+ const annual=num(p.income)||num(p.monthly)*12||I*12,need=annual*10+lo,cover=lifeCover();
  const parts=[
   {k:'Savings',v:Math.round(clamp(sr/0.2)*25),t:I?`You save ${Math.round(sr*100)}% of income. Aim for 20% or more.`:'Add income to measure this.'},
   {k:'Debt',v:Math.round((emi?clamp((0.5-er)/0.2):1)*25),t:emi?`EMIs take ${Math.round(er*100)}% of income. Keep it under 30%.`:'No loans added.'},
@@ -278,8 +304,11 @@ function home(){
  h+=`<div class="tiles"><button class="tile" data-v="protect"><small>Health score</small><b style="color:${H.has?sc(H.score):'inherit'}">${H.has?H.score:'—'}<span class="mut" style="font-size:14px;font-weight:500"> / 100</span></b><small>${H.has?slabel(H.score):'Add income to see it'}</small></button><button class="tile" data-a="toWealth"><small>Net worth</small><b>${ta||lo?kfmt(ta-lo):'—'}</b><small>${ta?'Own '+kfmt(ta)+' · owe '+kfmt(lo):'Add your savings'}</small></button></div>`;
  const bc=byCat(M),al=outCats().filter(c=>c.budget&&(bc[c.id]||0)/c.budget>=0.8);
  const due=S.rec.filter(r=>!mtx(M).some(t=>t.recId===r.id));
- if(al.length||due.length){h+=`<div class="sec"><span>Needs attention</span></div><section class="card" style="padding:6px 18px">`;
+ const pd=S.policies.filter(p=>daysTo(p.due)<=30).sort((a,b)=>a.due.localeCompare(b.due));
+ if(GH&&!STANDALONE&&!S.hideInstall&&(BIP||IOS))h+=`<section class="card" style="padding:6px 18px"><div class="row">${plainIco('mobile-screen-button')}<span><span class="t">Add to your home screen</span><small id="insTip">Open it like an app, even offline</small></span><span style="display:flex;align-items:center;gap:2px"><button class="lnk" data-a="install">${IOS&&!BIP?'How':'Add'}</button><button class="ib" style="width:34px" data-a="hideInstall" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button></span></div></section>`;
+ if(al.length||due.length||pd.length){h+=`<div class="sec"><span>Needs attention</span></div><section class="card" style="padding:6px 18px">`;
   if(due.length)h+=`<button class="row" data-a="recAll">${plainIco('rotate','#1b3a8a')}<span><span class="t">${due.length} monthly entr${due.length>1?'ies':'y'} due</span><small>${esc(due.map(r=>r.note||cname(r.cat)).join(', '))}</small></span><span class="lnk">Add all</span></button>`;
+  h+=pd.map(p=>`<button class="row" data-v="protect">${pico(p.type)}<span><span class="t">${esc(p.name)}</span><small>${dueText(p)}</small></span><span class="v">${fmt(num(p.premium))}</span></button>`).join('');
   h+=al.map(c=>{const s=bc[c.id]||0,q=s/c.budget;return `<button class="row" data-a="toBudgets">${ico(c)}<span><span class="t">${esc(c.name)}</span><small>${q>1?fmt(s-c.budget)+' over budget':Math.round(q*100)+'% of budget used'}</small></span><span class="v ${q>1?'neg':''}">${fmt(s)}</span></button>`}).join('')+'</section>'}
  const rc=sortTx(mtx(M)).slice(0,5);
  h+=`<div class="sec"><span>Recent</span>${rc.length?'<button data-v="tx">See all</button>':''}</div><section class="card" style="padding:6px 18px">${rc.length?rc.map(txRow).join(''):'<p class="mut" style="padding:12px 0;margin:0">Nothing logged in '+mLabel(M,{month:'long'})+' yet.</p>'}</section>`;
@@ -330,7 +359,7 @@ function reports(){
   ${out.length?`<div class="sec" style="margin:20px 0 4px"><span>How you paid</span></div>${Object.entries(md).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px"><span>${esc(k)}</span><span><b>${fmt(v)}</b> <span class="mut">${Math.round(v/E*100)}%</span></span></div>`).join('')}<div class="sec" style="margin:20px 0 0"><span>Biggest expenses</span></div>${big.map(txRow).join('')}`:''}
   <div class="sec" style="margin:20px 0 8px"><span>${yr} so far</span></div><div class="stat3"><div><small>Income</small><b>${kfmt(yi)}</b></div><div><small>Spent</small><b>${kfmt(ye)}</b></div><div><small>Saved</small><b>${kfmt(yi-ye)}</b></div></div>
  </details></section>`;
- h+=`<button class="ghost" data-a="copyRep" style="width:100%;background:var(--card);margin-top:4px"><i class="fa-regular fa-copy"></i> Copy report to share</button><p id="repMsg" class="notice"></p><textarea id="repTa" readonly hidden style="min-height:170px;background:var(--card)"></textarea>`;
+ h+=`<button class="pri" data-a="shareImg" style="margin-top:4px"><i class="fa-solid fa-share-nodes"></i> Share my month</button><button class="lnk" data-a="copyRep" style="display:block;margin:6px auto 0;font-weight:500;color:var(--mut)">Copy as text instead</button><p id="repMsg" class="notice"></p><textarea id="repTa" readonly hidden style="min-height:170px;background:var(--card)"></textarea>`;
  const sr=I?(I-E)/I:0;
  if(I&&sr>=0.2)h+=`<section class="card" style="padding:4px 18px 16px">${hint(`You saved ${Math.round(sr*100)}% this month.`,'Put it to work','Hi Secure Buddy, I am saving regularly and would like advice on where to invest it.')}</section>`;
  return h;
@@ -386,31 +415,104 @@ function loans(){
  return h;
 }
 
-function plan(){return notice()+head('Plan')+`<div class="seg">${[['budgets','Budgets'],['wealth','Wealth'],['goals','Goals'],['loans','Loans']].map(([k,l])=>`<button data-a="pseg" data-k="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>`+{budgets,wealth,goals,loans}[P]()}
+function plan(){return notice()+head('Plan')+`<div class="seg">${[['budgets','Budgets'],['wealth','Wealth'],['goals','Goals'],['loans','Loans'],['tools','Tools']].map(([k,l])=>`<button data-a="pseg" data-k="${k}" class="${P===k?'on':''}">${l}</button>`).join('')}</div>`+{budgets,wealth,goals,loans,tools}[P]()}
 
 function protect(){
  const H=health(),p=S.profile;
  let h=notice()+head('Protect')+`<section class="card"><div style="display:flex;gap:16px;align-items:center">${ring(H.has?H.score:0,sc(H.score),H.has?H.score:'?')}<div><small class="mut">Financial health score</small><div style="font-size:20px;font-weight:700">${H.has?slabel(H.score):'Not enough data'}</div></div></div>${num(p.age)?`<p style="margin:14px 0 0;font-size:14px">${nm()?esc(nm())+', at':'At'} ${num(p.age)}${p.dep!==''&&p.dep!=null?`, with ${num(p.dep)} ${num(p.dep)===1?'person':'people'} depending on you`:''}, ${num(p.age)<60?`you have about ${60-num(p.age)} working years until 60. ${num(p.age)<35?'Starting cover and investments now costs the least.':num(p.age)<45?'This is the key decade to build cover and savings.':'Protecting what you have built matters most now.'}`:'protecting your savings and health matters most now.'}</p>`:''}${H.parts.map(x=>`<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="font-weight:500">${x.k}</span><span class="mut">${x.v}/25</span></div><div class="thin" style="height:5px"><i class="${x.v>=18?'ok':x.v>=10?'warn':'over'}" style="width:${x.v*4}%"></i></div><small class="mut">${x.t}</small></div>`).join('')}</section>`;
  if(p.done){
-  const hc=num(p.health),hn=num(p.dep)>=2?1000000:500000,hwarn=CUR==='INR'&&hc<hn;
+  const hc=healthCover(),hn=num(p.dep)>=2?1000000:500000,hwarn=CUR==='INR'&&hc<hn;
   h+=`<div class="sec"><span>Life cover</span></div><section class="card"><div class="stat3"><div><small>Needed</small><b>${kfmt(H.need)}</b></div><div><small>You have</small><b>${kfmt(H.cover)}</b></div><div><small>Gap</small><b class="${H.gap?'neg':'pos'}">${H.gap?kfmt(H.gap):'None'}</b></div></div><p class="mut" style="margin:14px 0 0;font-size:13px">About 10 times yearly income plus loans, a common rule of thumb. ${CUR==='INR'?`Health cover: you have ${kfmt(hc)}; many advisers suggest at least ${kfmt(hn)} for a family your size.`:`Health cover: you have ${kfmt(hc)}. Check it fits medical costs where you live, and for family in India.`}</p></section>`;
   h+=leadCard(H.gap?`${nm()?esc(nm())+', close':'Close'} your ${kfmt(H.gap)} gap`:'Review your cover yearly',H.gap?'Term cover for this amount often costs less than people expect. Get exact options and premiums for free.':'You look well covered. A yearly review keeps it that way as life changes.','Hi Secure Buddy, I did the protection check in your Money Planner and would like a free review of my cover.');
  }
+ h+=policies();
  h+=`<section class="card"><details class="more" ${p.done?'':'open'}><summary>${p.done?'Update your details':'1-minute protection check'}</summary><form id="fProf" class="form">
   <label>Your age<input id="pAge" type="number" inputmode="numeric" min="18" max="80" value="${esc(p.age||'')}"></label>
   <label>Dependents<input id="pDep" type="number" inputmode="numeric" min="0" max="15" value="${esc(p.dep??'')}"></label>
   <label>Yearly family income (${SYM()})<input id="pInc" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.income||'')}" placeholder="${num(p.monthly)?Math.round(num(p.monthly)*12):H.I?Math.round(H.I*12):''}"></label>
-  <label>Existing life cover (${SYM()})<input id="pLife" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.life??'')}" placeholder="0"></label>
-  <label>Health cover (${SYM()})<input id="pHealth" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.health??'')}" placeholder="0"></label>
+  <label>Existing life cover (${SYM()})<input id="pLife" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.life??'')}" placeholder="${S.policies.some(x=>x.type==0)?Math.round(S.policies.filter(x=>x.type==0).reduce((a,x)=>a+num(x.cover),0))+' from your policies':'0'}"></label>
+  <label>Health cover (${SYM()})<input id="pHealth" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.health??'')}" placeholder="${S.policies.some(x=>x.type==1)?Math.round(S.policies.filter(x=>x.type==1).reduce((a,x)=>a+num(x.cover),0))+' from your policies':'0'}"></label>
   <label>Emergency savings (${SYM()})<input id="pEmer" type="number" inputmode="decimal" step="any" min="0" value="${esc(p.emer??'')}" placeholder="${liquid()?Math.round(liquid()):'0'}"></label>
   <button class="pri wide" type="submit">${p.done?'Update':'Check my protection'}</button></form></details></section>`;
  if(!p.done)h+=leadCard('Rather talk to a person?','Term, health, child education, retirement and investment planning. In English, Malayalam or Hindi.','Hi Secure Buddy, I am using your Money Planner and would like free advice.');
  return h;
 }
 
+function policies(){
+ const L=[...S.policies].sort((a,b)=>a.due.localeCompare(b.due));
+ const yr=L.reduce((a,p)=>a+num(p.premium)*12/(FREQ[p.freq]||12),0);
+ let h=`<div class="sec"><span>Your policies</span>${L.length?`<span style="font-weight:500">${kfmt(yr)} a year</span>`:''}</div><section class="card" style="padding:6px 18px">`;
+ h+=L.length?L.map(p=>{const d=daysTo(p.due);return `<details style="border-bottom:1px solid var(--line)"><summary class="row" style="border:0">${pico(p.type)}<span><span class="t">${esc(p.name)}</span><small>${dueText(p)}</small></span><span class="v">${fmt(num(p.premium))}<small style="display:block;font-weight:400">${esc((p.freq||'Yearly').toLowerCase())}</small></span></summary><div style="padding:0 0 14px 50px;font-size:14px"><p class="mut" style="margin:0 0 10px">${(PT[p.type]||PT[7])[0]}${num(p.cover)?' · cover '+kfmt(num(p.cover)):''}${p.insurer?' · '+esc(p.insurer):''}<br>Next premium due ${dLabel(p.due,{day:'numeric',month:'long',year:'numeric'})}</p><button class="ghost" data-a="polPaid" data-id="${esc(p.id)}">Mark ${fmt(num(p.premium))} as paid</button>${d<=45?hint('Renewing soon? Check you have the right cover before you pay.','Free review',`Hi Secure Buddy, my ${(PT[p.type]||PT[7])[0].toLowerCase()} renews soon and I would like a review.`):''}<br><button class="danger" style="min-height:36px;font-size:14px;margin-top:6px" data-a="delPol" data-id="${esc(p.id)}">Remove policy</button></div></details>`}).join(''):'<p class="mut" style="padding:12px 0;margin:0;font-size:14px">Add your insurance policies to get renewal reminders and see all your cover in one place.</p>';
+ h+=`<details class="more" style="padding:12px 0 8px"><summary style="color:var(--navy)">Add a policy</summary><form id="fPol" class="form"><label class="wide">Type<select id="poType">${PT.map(([n],i)=>`<option value="${i}">${n}</option>`).join('')}</select></label><label class="wide">Name<input id="poName" maxlength="40" placeholder="e.g. Family health cover"></label><label>Cover amount (${SYM()})<input id="poCover" type="number" inputmode="decimal" step="any" min="0"></label><label>Premium (${SYM()})<input id="poPrem" type="number" inputmode="decimal" step="any" min="0" required></label><label>Paid<select id="poFreq">${Object.keys(FREQ).map(f=>`<option>${f}</option>`).join('')}</select></label><label>Next due date<input id="poDue" type="date" required value="${addMon(TODAY,1)}"></label><label class="wide">Insurer (optional)<input id="poIns" maxlength="40"></label><button class="pri wide" type="submit">Add policy</button></form></details></section>`;
+ return h;
+}
+
+const TOOLS=[['sip','chart-line','#2f9e78','SIP growth','What a monthly investment can grow to'],['ret','umbrella-beach','#d9921a','Retirement amount','How much you need to stop working'],['edu','graduation-cap','#7356e0',"Child's education",'Future cost and what to save each month'],['emi','building-columns','#5866c9','Loan EMI','Monthly EMI and total interest'],['cover','shield-heart','#d9534f','Life cover needed','How much protection your family needs']];
+function tools(){return `<div class="sec"><span>Quick calculators</span></div><section class="card" style="padding:6px 18px">${TOOLS.map(([k,i,c,t,d])=>`<button class="row" data-a="tool" data-k="${k}">${plainIco(i,c)}<span><span class="t">${t}</span><small>${d}</small></span><i class="fa-solid fa-chevron-right" style="color:var(--mut);font-size:12px"></i></button>`).join('')}</section><p class="notice">Results are estimates to help you plan, not guarantees.</p>`}
+
+const R0=v=>{const r=RATE[CUR]||1;return r===1?v:Math.max(1,Math.round(v/r/(v/r>=1000?100:v/r>=100?10:1))*(v/r>=1000?100:v/r>=100?10:1))};
+const fvf=(r,n)=>r?((Math.pow(1+r,n)-1)/r)*(1+r):n;
+const avgSpend=()=>{const a=lastN(M,3).map(m=>sum(m,'out')).filter(Boolean);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0};
+const fld=(id,l,v,step)=>`<label>${l}<input id="${id}" data-c="1" type="number" inputmode="decimal" step="${step||'any'}" min="0" value="${v}"></label>`;
+let TK='';
+function toolHTML(k){
+ const t=TOOLS.find(x=>x[0]===k),age=num(S.profile.age)||30;
+ const head=`<div class="grab"></div><div class="sh"><h2>${t[3]}</h2><button type="button" class="ib" data-a="tclose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>`;
+ const F={
+  sip:`<div class="two">${fld('a1','Monthly investment ('+SYM()+')',R0(5000))}${fld('a2','Years',15,1)}</div>${fld('a3','Expected return (% a year)',12)}`,
+  ret:`<div class="two">${fld('a1','Your age',age,1)}${fld('a2','Retire at',60,1)}</div>${fld('a3','Monthly expenses today ('+SYM()+')',avgSpend()||R0(40000))}<div class="two">${fld('a4','Inflation (% a year)',6)}${fld('a5','Expected return (%)',10)}</div>`,
+  edu:`${fld('a1','Cost of the course today ('+SYM()+')',R0(1500000))}<div class="two">${fld('a2','Years until college',15,1)}${fld('a3','Education inflation (%)',10)}</div>${fld('a4','Expected return (% a year)',10)}`,
+  emi:`${fld('a1','Loan amount ('+SYM()+')',R0(2000000))}<div class="two">${fld('a2','Interest (% a year)',9)}${fld('a3','Years',15,1)}</div>`
+ }[k];
+ return head+F+`<div id="tres"></div>`;
+}
+function calc(){
+ const v=i=>num(($('a'+i)||{}).value),o=$('tres');if(!o)return;let h='';
+ if(TK==='sip'){const P=v(1),n=v(2)*12,r=v(3)/1200,F=P*fvf(r,n),inv=P*n,g=Math.max(0,F-inv);
+  h=`<div class="res"><small class="mut">In ${v(2)} years it could grow to</small><div class="big2">${kfmt(F)}</div><div class="split"><i style="width:${F?(inv/F*100).toFixed(1):0}%;background:var(--navy)"></i><i style="flex:1;background:var(--green)"></i></div><div style="display:flex;justify-content:space-between;font-size:13px"><span><i class="fa-solid fa-circle" style="color:var(--navy);font-size:8px"></i> You put in ${kfmt(inv)}</span><span><i class="fa-solid fa-circle" style="color:var(--green);font-size:8px"></i> Growth ${kfmt(g)}</span></div></div><p class="tiny" style="margin-top:10px">A ${v(3)}% return is assumed for illustration. Markets go up and down, and returns are not guaranteed.</p>${hint('Want to start a SIP that fits your goals?','Ask Secure Buddy','Hi Secure Buddy, I used the SIP calculator and want to start investing.')}`}
+ else if(TK==='ret'){const yrs=Math.max(0,v(2)-v(1)),fe=v(3)*Math.pow(1+v(4)/100,yrs),C=fe*12*25,r=v(5)/1200,m=yrs?C/fvf(r,yrs*12):C;
+  h=`<div class="res"><small class="mut">You may need about</small><div class="big2">${kfmt(C)}</div><p style="margin:8px 0 0;font-size:14px">by age ${v(2)}. Your ${kfmt(v(3))} a month today will cost about ${kfmt(fe)} a month then.</p><div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><small class="mut">Save from now</small><div style="font-size:22px;font-weight:700">${fmt(m)} <span class="mut" style="font-size:14px;font-weight:500">a month</span></div></div></div><p class="tiny" style="margin-top:10px">Uses the common rule of 25 times yearly expenses at retirement. Returns are assumed, not guaranteed.</p>${hint('Want a regular income after you stop working?','Plan it with Secure Buddy','Hi Secure Buddy, I used the retirement calculator and would like to plan my retirement.')}`}
+ else if(TK==='edu'){const n=v(2),F=v(1)*Math.pow(1+v(3)/100,n),r=v(4)/1200,m=n?F/fvf(r,n*12):F;
+  h=`<div class="res"><small class="mut">In ${n} years the same course may cost</small><div class="big2">${kfmt(F)}</div><div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><small class="mut">Save from now</small><div style="font-size:22px;font-weight:700">${fmt(m)} <span class="mut" style="font-size:14px;font-weight:500">a month</span></div></div></div><p class="tiny" style="margin-top:10px">Returns are assumed for illustration, not guaranteed.</p>${hint("Make sure this goal is met even if you're not there.",'Secure it',"Hi Secure Buddy, I used the child education calculator and want to secure my child's education.")}<button type="button" class="ghost" style="width:100%;margin-top:12px" data-a="toGoal">Add as a savings goal</button>`}
+ else if(TK==='emi'){const P=v(1),r=v(2)/1200,n=v(3)*12,E=n?(r?P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P/n):0,T=E*n,I=Math.max(0,T-P);
+  h=`<div class="res"><small class="mut">Monthly EMI</small><div class="big2">${fmt(E)}</div><div class="split"><i style="width:${T?(P/T*100).toFixed(1):0}%;background:var(--navy)"></i><i style="flex:1;background:var(--amber)"></i></div><div style="display:flex;justify-content:space-between;font-size:13px"><span><i class="fa-solid fa-circle" style="color:var(--navy);font-size:8px"></i> Loan ${kfmt(P)}</span><span><i class="fa-solid fa-circle" style="color:var(--amber);font-size:8px"></i> Interest ${kfmt(I)}</span></div></div>${hint(`If something happens to you, this ${kfmt(P)} loan passes to your family.`,'Protect them','Hi Secure Buddy, I am taking a loan and want to make sure my family is protected.')}<button type="button" class="ghost" style="width:100%;margin-top:12px" data-a="toLoan">Add to my loans</button>`}
+ o.innerHTML=h;
+}
+function openTool(k){TK=k;$('toolp').innerHTML=toolHTML(k);$('tool').hidden=false;document.body.style.overflow='hidden';calc()}
+function closeTool(){$('tool').hidden=true;document.body.style.overflow='';TK=''}
+
+let IMG=null;
+async function shareImg(){
+ const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ try{await document.fonts.ready}catch(e){}
+ const I=sum(M,'in'),E=sum(M,'out'),parts=Object.entries(byCat(M)).sort((a,b)=>b[1]-a[1]).slice(0,4),Hs=health(),mon=mLabel(M,{month:'long'});
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
+ const F=(w,sz)=>`${w} ${sz}px Inter, system-ui, sans-serif`;
+ x.fillStyle='#13295f';x.fillRect(0,0,W,H);
+ x.fillStyle='#ffffff';rr(80,80,104,104,26);x.fill();
+ const lg=document.querySelector('.lg img');try{x.drawImage(lg,88,88,88,88)}catch(e){}
+ x.fillStyle='#fff';x.font=F(700,36);x.fillText('Secure Buddy',210,126);x.fillStyle='#b8c4e4';x.font=F(500,28);x.fillText('Money Planner',210,166);
+ x.fillStyle='#fff';x.font=F(700,64);x.fillText(`${nm()?nm()+"'s":'My'} ${mon}`,80,320);
+ const sr=I?Math.round((I-E)/I*100):null;
+ x.fillStyle='#6fd3ad';x.font=F(700,220);x.fillText(sr!==null?Math.max(sr,0)+'%':(Hs.has?Hs.score+'':'—'),72,560);
+ x.fillStyle='#dbe3f5';x.font=F(500,40);x.fillText(sr!==null?(sr>=0?'of my income saved':'spent more than I earned'):'financial health score',80,630);
+ x.fillStyle='#ffffff';rr(60,700,960,450,36);x.fill();
+ x.fillStyle='#111827';x.font=F(700,34);x.fillText('Where my money went',104,768);
+ const pal=['#1b3a8a','#2f9e78','#d9921a','#7356e0'];
+ parts.forEach(([id,v],i)=>{const y=830+i*72,p=E?v/E:0;x.fillStyle='#111827';x.font=F(500,30);let nmc=cname(id);if(nmc.length>26)nmc=nmc.slice(0,25)+'…';x.fillText(nmc,104,y);x.textAlign='right';x.font=F(700,30);x.fillText(Math.round(p*100)+'%',976,y);x.textAlign='left';x.fillStyle='#eef0f3';rr(104,y+16,872,12,6);x.fill();x.fillStyle=pal[i];rr(104,y+16,Math.max(12,872*p),12,6);x.fill()});
+ if(!parts.length){x.fillStyle='#6b7280';x.font=F(500,30);x.fillText('Tracking starts this month',104,840)}
+ x.fillStyle='#6b7280';x.font=F(500,28);x.fillText('Financial health score',104,1112);x.textAlign='right';x.fillStyle='#111827';x.font=F(700,32);x.fillText(Hs.has?Hs.score+' / 100':'—',976,1112);x.textAlign='left';
+ x.fillStyle='#fff';x.font=F(600,34);x.fillText('Plan your money for free',80,1238);x.fillStyle='#b8c4e4';x.font=F(500,28);x.fillText(SITE+'  ·  @securebuddy',80,1284);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return;
+ const url=URL.createObjectURL(blob),file=new File([blob],`my-${mon.toLowerCase()}-money.png`,{type:'image/png'});IMG={url,file};
+ const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+ $('toolp').innerHTML=`<div class="grab"></div><div class="sh"><h2>Share my month</h2><button type="button" class="ib" data-a="tclose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><img class="prev" src="${url}" alt="Monthly summary picture"><p class="tiny" style="text-align:center">Only percentages are shown, never your amounts.</p>${canShare?'<button class="pri" data-a="doShare"><i class="fa-solid fa-share-nodes"></i> Share to WhatsApp or Instagram</button>':''}<a class="cta" style="background:var(--bg);color:var(--ink);margin-top:0" href="${url}" download="${file.name}"><i class="fa-solid fa-download"></i> Save image</a><p class="tiny" style="text-align:center">Or press and hold the picture to save it.</p>`;
+ $('tool').hidden=false;document.body.style.overflow='hidden';
+}
+
 function settings(){
  const p=S.profile;
- return head('Settings')+`<div class="sec"><span>Your profile</span><button data-a="profile">Edit</button></div><section class="card" style="padding:6px 18px"><div class="row">${plainIco('user')}<span><span class="t">${esc(p.name||'Add your name')}</span><small>${[cn(CTRY)+' · '+CUR,num(p.age)?num(p.age)+' years':'',p.fam||'',p.dep!==''&&p.dep!=null?num(p.dep)+' dependents':''].filter(Boolean).map(esc).join(' · ')||'Age and family help personalise your advice'}</small></span><span></span></div></section><div class="sec"><span>Your data</span></div><section class="card"><p class="mut" style="margin:0 0 14px;font-size:14px">Everything is saved in this browser on this phone only. Nobody else can see it. Clearing browser data or changing phones erases it, so copy a backup every month.</p><button class="pri" data-a="copy"><i class="fa-regular fa-copy"></i> Copy backup code</button><p id="cmsg" class="notice"></p><textarea id="bk" readonly hidden aria-label="Backup code"></textarea>
+ return head('Settings')+`<div class="sec"><span>Your profile</span><button data-a="profile">Edit</button></div><section class="card" style="padding:6px 18px"><div class="row">${plainIco('user')}<span><span class="t">${esc(p.name||'Add your name')}</span><small>${[cn(CTRY)+' · '+CUR,num(p.age)?num(p.age)+' years':'',p.fam||'',p.dep!==''&&p.dep!=null?num(p.dep)+' dependents':''].filter(Boolean).map(esc).join(' · ')||'Age and family help personalise your advice'}</small></span><span></span></div></section>${GH&&!STANDALONE?`<div class="sec"><span>App</span></div><section class="card" style="padding:6px 18px"><div class="row">${plainIco('mobile-screen-button')}<span><span class="t">Add to home screen</span><small id="insTip2">${IOS?'Tap the Share button, then Add to Home Screen':'Use it like an app, even offline'}</small></span>${BIP?'<button class="lnk" data-a="install">Add</button>':'<span></span>'}</div></section>`:''}<div class="sec"><span>Your data</span></div><section class="card"><p class="mut" style="margin:0 0 14px;font-size:14px">Everything is saved in this browser on this phone only. Nobody else can see it. Clearing browser data or changing phones erases it, so copy a backup every month.</p><button class="pri" data-a="copy"><i class="fa-regular fa-copy"></i> Copy backup code</button><p id="cmsg" class="notice"></p><textarea id="bk" readonly hidden aria-label="Backup code"></textarea>
  <details class="more" style="margin-top:14px"><summary>Restore from backup</summary><textarea id="rs" placeholder="Paste your backup code" aria-label="Backup code to restore" style="margin-top:12px;min-height:90px"></textarea><button class="ghost" style="width:100%;margin-top:8px" data-a="restore">Restore</button><p id="rmsg" class="notice"></p></details></section>
  <div class="sec"><span>Monthly entries</span></div><section class="card" style="padding:6px 18px">${S.rec.length?S.rec.map(r=>{const c=catOf(r.cat);return `<div class="row">${ico(c)}<span><span class="t">${esc(r.note||cname(r.cat))}</span><small>Day ${r.day} · ${r.type==='in'?'+':''}${fmt(r.amt)}</small></span><button class="danger" style="min-height:36px;font-size:14px" data-a="recDel" data-id="${esc(r.id)}">Stop</button></div>`}).join(''):'<p class="mut" style="padding:12px 0;margin:0;font-size:14px">Tick "Repeat every month" when adding salary, rent, bills or EMIs.</p>'}</section>
  <div class="sec"><span>Start over</span></div><section class="card" style="display:grid;gap:4px"><button class="ghost" data-a="sample">Load sample data</button><button class="danger" style="text-align:center;padding-left:14px" data-a="wipe">Erase everything</button></section>
@@ -442,7 +544,7 @@ function render(){
  document.querySelectorAll('.bn button').forEach(b=>b.classList.toggle('on',b.dataset.v===V));
  if(key){const el=document.querySelector(key);if(el)el.focus()}
 }
-function go(v){V=v;armed='';EB=false;EW=false;render();window.scrollTo(0,0)}
+function go(v){if(TK||!$('tool').hidden)closeTool();V=v;armed='';EB=false;EW=false;render();window.scrollTo(0,0)}
 
 function sheetHTML(){
  const t=SH,cs=S.cats.filter(c=>c.kind===t.type);
@@ -484,7 +586,8 @@ function sample(){
  s.assets=[{id:'a1',type:0,name:'Savings account',val:65000},{id:'a2',type:1,name:'Fixed deposit',val:100000},{id:'a3',type:2,name:'Mutual fund SIPs',val:240000},{id:'a4',type:4,name:'PF balance',val:310000},{id:'a5',type:5,name:'Gold jewellery',val:450000},{id:'a6',type:6,name:'KSFE chitty',val:80000}];
  const R=RATE[CUR]||1,sc=v=>R===1?v:Math.max(1,Math.round(v/R/(v/R>=100?10:1))*(v/R>=100?10:1));s.cur=CUR;s.country=CTRY;
  s.tx.forEach(t=>t.amt=sc(t.amt));s.rec.forEach(r=>r.amt=sc(r.amt));s.cats.forEach(c=>c.budget=c.budget?sc(c.budget):0);s.goals.forEach(g=>{g.target=sc(g.target);g.saved=sc(g.saved)});s.loans.forEach(l=>{l.emi=sc(l.emi);l.out=sc(l.out)});s.assets.forEach(a=>a.val=sc(a.val));
- s.profile={name:'Arun',age:32,fam:'Married with children',dep:3,life:sc(2500000),health:sc(300000),done:true};s.onb=true;
+ s.policies=[{id:'p1',type:0,name:'Term plan',cover:sc(2500000),premium:sc(9800),freq:'Yearly',due:addMon(TODAY,2)},{id:'p2',type:1,name:'Family health cover',cover:sc(300000),premium:sc(14500),freq:'Yearly',due:ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+18))},{id:'p3',type:2,name:'Car insurance',cover:0,premium:sc(11200),freq:'Yearly',due:addMon(TODAY,5)}];
+ s.profile={name:'Arun',age:32,fam:'Married with children',dep:3,done:true};s.onb=true;
  return s;
 }
 
@@ -497,6 +600,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
  if(b.closest('summary'))e.preventDefault();
  if(a==='add'){openSheet(null);return}
+ if(a==='tool'){if(b.dataset.k==='cover'){go('protect');return}openTool(b.dataset.k);return}
+ if(a==='tclose'){closeTool();return}
+ if(a==='shareImg'){shareImg();return}
+ if(a==='doShare'){if(IMG)navigator.share({files:[IMG.file],title:'My month',text:'Plan your money for free: https://'+SITE}).catch(()=>{});return}
+ if(a==='install'){if(BIP){BIP.prompt();BIP.userChoice.finally(()=>{BIP=null;render()})}else{const t=$('insTip')||$('insTip2');if(t)t.textContent='Tap the Share button below, then Add to Home Screen'}return}
+ if(a==='toGoal'){const v=i=>num(($('a'+i)||{}).value),n=v(2),F=v(1)*Math.pow(1+v(3)/100,n),d=new Date();d.setFullYear(d.getFullYear()+Math.max(1,Math.round(n)));S.goals.push({id:uid(),name:"Child's education",target:Math.round(F),saved:0,date:ymd(d)});save();closeTool();P='goals';go('plan');return}
+ if(a==='toLoan'){const v=i=>num(($('a'+i)||{}).value),P0=v(1),r=v(2)/1200,n=v(3)*12,E=n?(r?P0*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P0/n):0;S.loans.push({id:uid(),name:'New loan',emi:Math.round(E),out:P0,rate:v(2),paid:{}});save();closeTool();P='loans';go('plan');return}
  if(a==='profile'){openOnb();return}
  if(a==='oskip'){S.onb=true;save();closeOnb();render();return}
  if(a==='ofam'){OF=b.dataset.k;document.querySelectorAll('.opts button').forEach(x=>x.classList.toggle('on',x.dataset.k===OF));const d=$('oDep');if(d&&d.value==='')d.value={'Single':0,'Married':1,'Married with children':3,'Supporting parents':2}[OF]??'';return}
@@ -517,6 +627,9 @@ document.addEventListener('click',e=>{
  if(a==='copy'){copyText(JSON.stringify(S),$('cmsg'),$('bk'));return}
  if(a==='recAll'){S.rec.filter(r=>!mtx(M).some(t=>t.recId===r.id)).forEach(addRec)}
  else if(a==='recDel'){if(!tap(b,a+id))return;S.rec=S.rec.filter(r=>r.id!==id)}
+ else if(a==='hideInstall'){S.hideInstall=true}
+ else if(a==='polPaid'){const p=S.policies.find(x=>x.id===id);if(!p)return;S.tx.push({id:uid(),type:'out',date:TODAY,amt:num(p.premium),cat:'c10',note:p.name+' premium',mode:'Bank transfer',t:Date.now()});p.due=addMon(p.due,FREQ[p.freq]||12)}
+ else if(a==='delPol'){if(!tap(b,a+id,'Tap again to remove'))return;S.policies=S.policies.filter(x=>x.id!==id)}
  else if(a==='addCat'){const n=$('newCat').value.trim();if(!n)return;S.cats.push({id:'c'+uid(),name:n,ic:'tag',kind:'out',budget:0})}
  else if(a==='delAsset'){if(!tap(b,a+id,'?'))return;S.assets=S.assets.filter(x=>x.id!==id)}
  else if(a==='delGoal'){if(!tap(b,a+id,'Tap again to delete'))return;S.goals=S.goals.filter(x=>x.id!==id)}
@@ -533,7 +646,7 @@ document.addEventListener('click',e=>{
  if(!S.profile.name&&!S.onb)openOnb();
 });
 
-document.addEventListener('input',e=>{if(e.target.id==='q'){Q=e.target.value;$('txl').innerHTML=txList()}});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.c){calc();return}if(e.target.id==='q'){Q=e.target.value;$('txl').innerHTML=txList()}});
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='fc'){FC=t.value;$('txl').innerHTML=txList();return}
@@ -543,7 +656,7 @@ document.addEventListener('change',e=>{
  if(f==='cname'){if(t.value.trim())c.name=t.value.trim()}else c.budget=num(t.value);
  save();setTimeout(render,0);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&SH)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(SH)closeSheet();else if(!$('tool').hidden)closeTool()}});
 
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target.id;
@@ -555,12 +668,16 @@ document.addEventListener('submit',e=>{
  if(f==='fOnb'){const n=$('oName').value.trim();if(!n){$('oErr').textContent='Please enter your first name.';$('oName').focus();return}const dv=$('oDep').value;const nc=$('oCur').value;if(CMAP[nc]){setCountry(nc);S.country=CTRY;S.cur=CUR;_sym={}}S.profile={...S.profile,name:n,age:num($('oAge').value)||'',fam:OF,dep:dv===''?'':num(dv),monthly:num($('oInc').value)||''};S.onb=true;closeOnb();save();render();return}
  if(f==='fGoal'){S.goals.push({id:uid(),name:$('gName').value.trim(),target:num($('gT').value),saved:num($('gS').value),date:$('gD').value})}
  else if(f==='fLoan'){S.loans.push({id:uid(),name:$('lName').value.trim(),emi:num($('lE').value),out:num($('lO').value),rate:num($('lR').value),paid:{}})}
+ else if(f==='fPol'){const ty=Number($('poType').value);if(!$('poDue').value||!num($('poPrem').value))return;S.policies.push({id:uid(),type:ty,name:$('poName').value.trim()||PT[ty][0],cover:num($('poCover').value),premium:num($('poPrem').value),freq:$('poFreq').value,due:$('poDue').value,insurer:$('poIns').value.trim()})}
  else if(f==='fAsset'){const ty=Number($('aType').value);S.assets.push({id:uid(),type:ty,name:$('aName').value.trim()||AT[ty][0],val:num($('aVal').value)})}
  else if(f==='fProf'){S.profile={...S.profile,age:num($('pAge').value)||'',dep:$('pDep').value===''?'':num($('pDep').value),income:num($('pInc').value)||'',life:num($('pLife').value),health:num($('pHealth').value),emer:num($('pEmer').value),done:true}}
  else return;
  save();render();
 });
 
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(V==='home'||V==='settings')render()});
+window.addEventListener('appinstalled',()=>{BIP=null;S.hideInstall=true;save();render()});
+if(GH&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 render();
 if(!S.profile.name&&!S.onb)openOnb();
 }
