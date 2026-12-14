@@ -1,0 +1,74 @@
+{
+  "tips": [
+    ["Small spends add up", "Two cups of tea a day can cost more in a month than a mobile bill. Track small spends for one week and see."],
+    ["Pay yourself first", "On salary day, move your savings out first. Spend what is left, not save what is left."],
+    ["The 50-30-20 rule", "Try 50% for needs, 30% for wants and 20% for savings. Adjust it to your life, but keep the 20%."],
+    ["Build an emergency fund", "Keep 6 months of expenses aside for job loss or hospital bills. Start with one month."],
+    ["Wait 24 hours", "Before any big online purchase, wait one day. Most of the urge goes away by tomorrow."],
+    ["Check your subscriptions", "Look at your OTT, apps and memberships. Cancel the ones you did not use last month."],
+    ["Term cover rule of thumb", "Life cover of about 10 to 15 times your yearly income keeps your family safe if something happens to you."],
+    ["Start early, save less", "Money saved at 25 grows for many more years than money saved at 35. Time does the heavy lifting."],
+    ["Health cover is a must", "One hospital stay can wipe out years of savings. Keep a health policy for the whole family."],
+    ["Name your goals", "A goal with a name and a date gets saved for. Add one in Plan, like a child's school fees or a trip."],
+    ["Shop with a list", "A list before the supermarket stops impulse buys. Stick to it and see the difference."],
+    ["EMI limit", "Try to keep all your EMIs under 40% of your take-home pay, so a bad month does not hurt."],
+    ["Credit card trick", "Pay the full bill every month, not the minimum. The interest on unpaid balance is very high."],
+    ["Review every month", "Spend 10 minutes at month end on Reports. Find one category to cut next month."],
+    ["Festival budget", "Onam, Vishu, Christmas or Eid: set a festival budget a month before, so it does not shock you."],
+    ["Gold is not a plan", "Jewellery is nice to have, but making charges are lost. For saving, use plans built for growth."],
+    ["Keep documents ready", "Keep your policies, bank details and nominee names in one place your family knows about."],
+    ["Check your nominee", "Make sure every bank account, policy and investment has the right nominee. It takes 5 minutes."],
+    ["Cook at home more", "Ordering food twice a week less can save a surprising amount every year."],
+    ["Round up your savings", "Spent 180? Save 20 more to round it to 200. Small round-ups become a real amount."],
+    ["Do not mix insurance and saving blindly", "Know what each policy does: protection, saving, or both. Ask if you are not sure."],
+    ["Teach kids about money", "Give children a small monthly amount to manage. It is the best money lesson they will get."],
+    ["Plan for parents' health", "Medical costs rise every year. Check if your parents have health cover of their own."],
+    ["Track cash too", "Cash spends are the easiest to forget. Add them as soon as you pay."],
+    ["Avoid lifestyle creep", "When your salary goes up, raise your savings first, then your spending."],
+    ["Know your net worth", "Add your savings and loans in Plan once. Watching your net worth grow is motivating."],
+    ["Retirement needs a number", "Know how much you will need every month after you retire. Use the Retirement tool in Plan."],
+    ["Do not lend what you cannot lose", "Lending to friends and family is kind, but only lend what you can afford to never get back."],
+    ["Back up your planner", "Go to Settings and back up to Google Drive once a month, so you never lose your data."],
+    ["Celebrate small wins", "Hit a savings goal? Treat yourself a little. Saving should feel good, not like punishment."]
+  ],
+  "popups": {
+    "term": {
+      "title": "Is your family protected, {name}?",
+      "text": "A free 10-minute term insurance check. No obligation.",
+      "button": "Get my free check",
+      "whatsapp": "Hi Secure Buddy, I saw the offer in your Money Planner. I would like a free term insurance check.",
+      "has_title": "Is your cover still enough, {name}?",
+      "has_text": "Already have a term plan? Costs have changed. Get a free check of your cover.",
+      "has_whatsapp": "Hi Secure Buddy, I already have a term plan. I would like a free check if my cover is enough."
+    },
+    "edu": {
+      "title": "Your child's dreams need a plan",
+      "text": "College costs keep rising every year. Start small today. Free plan check, no obligation.",
+      "button": "Plan my child's future",
+      "whatsapp": "Hi Secure Buddy, I saw the offer in your Money Planner. I would like a free child education plan check.",
+      "has_title": "Is your child's plan on track?",
+      "has_text": "Already saving for your child? Let's make sure it will be enough. Free check.",
+      "has_whatsapp": "Hi Secure Buddy, I already have a child plan. I would like a free check if it is on track."
+    },
+    "ret": {
+      "title": "Start young, retire stress-free",
+      "text": "Starting at 25 instead of 35 can cut what you need to save each month by more than half. Free 10-minute plan.",
+      "button": "Plan my retirement",
+      "whatsapp": "Hi Secure Buddy, I saw the offer in your Money Planner. I would like a free retirement plan check.",
+      "older_title": "How much will you need after you retire?",
+      "older_text": "Know your number and how to get there, in a free 10-minute chat.",
+      "has_title": "Will your pension be enough, {name}?",
+      "has_text": "Already have a retirement plan? Let's check it against today's costs. Free.",
+      "has_whatsapp": "Hi Secure Buddy, I already have a retirement plan. I would like a free check if it will be enough."
+    },
+    "wealth": {
+      "title": "Make your savings grow, {name}",
+      "text": "Don't let your money sit idle. Find a simple way to grow it for your goals. Free 10-minute chat.",
+      "button": "Grow my savings",
+      "whatsapp": "Hi Secure Buddy, I saw the offer in your Money Planner. I would like to know how to grow my savings.",
+      "has_title": "Is your money working hard enough?",
+      "has_text": "Already investing? Get a free review to see if your plans match your goals.",
+      "has_whatsapp": "Hi Secure Buddy, I already have savings plans. I would like a free review."
+    }
+  }
+}
