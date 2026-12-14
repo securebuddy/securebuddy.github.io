@@ -314,12 +314,15 @@ function tipCard(){if(S.sample||!S.onb||S.tipHide===WEEK)return '';const t=tipTo
 const AD_KEYS=['term','edu','ret','wealth'];let ADDONE=false;
 function adOrder(){const p=S.profile||{},kids=p.fam==='Married with children',fam=kids||p.fam==='Married'||p.fam==='Supporting parents'||num(p.dep)>0;return kids?['edu','term','ret','wealth']:fam?['term','ret','wealth','edu']:['wealth','ret','term','edu']}
 function adHas(k){const ty={term:0,edu:4,ret:5,wealth:6}[k];return S.policies.some(x=>Number(x.type)===ty)||(k==='term'&&num(S.profile.life)>0)}
-function adDue(){if(ADDONE||S.sample||!S.onb||(S.tx||[]).length<5)return false;if(!S.firstUse)return false;if(dayN(S.firstUse)<7)return false;if(S.adLast&&dayN(S.adLast)<14)return false;return $('ad').hidden&&$('tool').hidden&&$('sheet').hidden&&$('onb').hidden}
-function showAd(){if(!adDue())return;const k=adOrder()[(S.adN||0)%4],A=(MSG.popups||{})[k]||MSG0.popups[k];if(!A)return;const has=adHas(k),age=num(S.profile.age),n=nm();
+function adFree(){return $('ad').hidden&&$('tool').hidden&&$('sheet').hidden&&$('onb').hidden}
+function adCamp(){const c=MSG.show_now;return !!(c&&S.camp!==String(c)&&!ADDONE&&!S.sample&&S.onb&&adFree())}
+function adDue(){if(adCamp())return true;if(ADDONE||S.sample||!S.onb||(S.tx||[]).length<5)return false;if(!S.firstUse)return false;if(dayN(S.firstUse)<7)return false;if(S.adLast&&dayN(S.adLast)<14)return false;return $('ad').hidden&&$('tool').hidden&&$('sheet').hidden&&$('onb').hidden}
+const PREV=(new URLSearchParams(location.search).get('popup')||'').toLowerCase();
+function showAd(){const pv=AD_KEYS.includes(PREV)?PREV:'';if(!pv&&!adDue())return;const k=pv||adOrder()[(S.adN||0)%4],A=(MSG.popups||{})[k]||MSG0.popups[k];if(!A)return;const has=adHas(k),age=num(S.profile.age),n=nm();
  let ti=has&&A.has_title?A.has_title:A.title,tx=has&&A.has_text?A.has_text:A.text,w=has&&A.has_whatsapp?A.has_whatsapp:A.whatsapp;
  if(!has&&k==='ret'&&age>=35&&A.older_title){ti=A.older_title;tx=A.older_text||tx}
  ti=ti.replace(/,?\s*\{name\}/,n?', '+n:'');tx=tx.replace(/\{name\}/g,n||'');
- ADDONE=true;S.adLast=Date.now();S.adN=(S.adN||0)+1;save();
+ if(pv){ADDONE=true}else{if(MSG.show_now)S.camp=String(MSG.show_now);ADDONE=true;S.adLast=Date.now();S.adN=(S.adN||0)+1;save()}
  $('adp').innerHTML=`<div class="adimg"><img src="img/ad-${k}.jpg" alt="" onerror="this.remove()"><button class="x" data-a="adClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div><div class="adb"><h2 id="adT">${esc(ti)}</h2><p>${esc(tx)}</p><a class="cta wa" data-a="adGo" href="${wa(w)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>${esc(A.button||'Chat on WhatsApp')}</a><button class="later" data-a="adClose">Maybe later</button><p class="fine">Insurance is the subject matter of solicitation.</p></div>`;
  $('ad').hidden=false;document.body.style.overflow='hidden'}
 function closeAd(){$('ad').hidden=true;document.body.style.overflow=''}
